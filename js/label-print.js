@@ -1,6 +1,6 @@
 /**
  * js/label-print.js - AZQIA PRICE LABEL: menyusun pekerjaan cetak (ESC/POS raster + dokumen browser) dari data label backend dan mengirimnya lewat
- * PrinterManager yang SUDAH ADA (aplikasi Bluetooth / Serial / Local Bridge / Browser). Tidak membuat jalur printer baru.
+ * PrinterManager yang SUDAH ADA (aplikasi Bluetooth / Serial / Local Bridge / Browser). Tidak membuat jalur printer baru. Label mengikuti LEBAR struk (tinggi menyesuaikan isi), tidak diputar.
  *
  * KEJUJURAN STATUS: send() hanya tahu bahwa data TERKIRIM ke printer atau dialog cetak browser TERBUKA. Tidak ada yang bisa membuktikan label benar-benar keluar
  * dan terbaca; karena itu "tercetak" hanya boleh ditandai oleh pengguna setelah melihat hasilnya.
@@ -12,7 +12,6 @@ window.LabelPrint = (function () {
 
   function dots() { return window.ReceiptBuilder.printDots(window.ReceiptBuilder.getReceiptSettings()); }
   function inApp() { return !!(window.PrinterNativeAdapter && window.PrinterNativeAdapter.isAvailable()); }
-  function defaultOrientation() { return dots() >= 576 ? 'LANDSCAPE' : 'ROTATED'; }
   function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function savePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {} }
 
@@ -23,33 +22,29 @@ window.LabelPrint = (function () {
   }
 
   /**
-   * labels: array dari backend (tanpa yang blocked). opts: {template, barcode, orientation, rotateDir, cutLine, calibration}.
-   * Memakai satu canvas per produk (qty hanya mengulang byte). Melempar galat jelas bila label tidak muat di kertas.
+   * labels: array dari backend (tanpa yang blocked). opts: {template, barcode, cutLine, brand, calibration}.
+   * Lebar gambar = lebar cetak printer (384 titik = 58 mm, 576 = 80 mm), tinggi mengikuti isi. Satu canvas per produk (qty hanya mengulang byte).
    */
   function build(labels, opts) {
-    opts = opts || {}; var d = dots(), orient = opts.orientation || defaultOrientation(), dir = opts.rotateDir || 'CW';
-    if (orient === 'LANDSCAPE' && d < window.LabelRender.W) throw new Error('Label 60 mm tidak muat mendatar di kertas 58 mm (area cetak 48 mm). Pilih "Diputar (kertas 58 mm)".');
-    var parts = [], warnings = [], total = 0;
+    opts = opts || {}; var d = dots(), parts = [], warnings = [], total = 0;
     labels.forEach(function (lb) {
-      var r = opts.calibration ? window.LabelRender.renderCalibration() : window.LabelRender.renderLabel(lb, { template: opts.template, barcode: opts.barcode, cutLine: opts.cutLine });
-      var plain = window.LabelRender.toPrintCanvas(r.canvas, orient, dir, d, false);
-      var padded = window.LabelRender.toPrintCanvas(r.canvas, orient, dir, d, true);
-      var raster = window.ReceiptBuilder.canvasToEscPosRaster(padded, d);
+      var r = opts.calibration ? window.LabelRender.renderCalibration({ dots: d }) : window.LabelRender.renderLabel(lb, { template: opts.template, barcode: opts.barcode, cutLine: opts.cutLine, brand: opts.brand, dots: d });
+      var raster = window.ReceiptBuilder.canvasToEscPosRaster(r.canvas, d);
       var name = lb.product_name || 'Label uji';
       if (r.meta.nameTruncated) warnings.push(name + ': nama terlalu panjang, dipotong dengan "..." pada label.');
       if (r.meta.barcode === 'small') warnings.push(name + ': barcode panjang dicetak dengan modul 1 titik (kecil); uji pindai dulu.');
-      if (r.meta.barcode === 'skipped' && (opts.barcode || opts.template === 'BARCODE')) warnings.push(name + ': barcode tidak muat/ tidak valid sehingga tidak dicetak.');
-      parts.push({ label: lb, qty: lb.qty || 1, raster: raster, dataUrl: plain.toDataURL('image/png'), meta: r.meta, plainCanvas: plain });
+      if (r.meta.barcode === 'skipped' && (opts.barcode || opts.template === 'BARCODE')) warnings.push(name + ': barcode tidak muat/tidak valid sehingga tidak dicetak.');
+      parts.push({ label: lb, qty: lb.qty || 1, raster: raster, dataUrl: r.canvas.toDataURL('image/png'), meta: r.meta, height: r.canvas.height });
       total += lb.qty || 1;
     });
-    var pageMm = orient === 'ROTATED' ? [42, 60] : [60, 42];
+    var paperMm = d >= 576 ? 80 : 58;
     var flat = []; parts.forEach(function (p) { for (var i = 0; i < p.qty; i++) flat.push(p); });
-    var job = { parts: parts, flat: flat, total: total, orientation: orient, rotateDir: dir, pageMm: pageMm, dots: d, warnings: warnings, opts: opts };
+    var job = { parts: parts, flat: flat, total: total, dots: d, paperMm: paperMm, imgMm: d / window.LabelRender.DPMM, warnings: warnings, opts: opts };
     job.dataFor = function (start, count) {
       var chunks = [new Uint8Array([0x1B, 0x40])], slice = flat.slice(start, start + count), imgs = [];
       slice.forEach(function (p) { chunks.push(p.raster); chunks.push(feed(GAP_DOTS)); imgs.push(p.dataUrl); });
       chunks.push(feed(END_DOTS));
-      return { __raw: concat(chunks), __labelDoc: { pageMm: pageMm, images: imgs }, sale_number: 'LABEL' };
+      return { __raw: concat(chunks), __labelDoc: { paperMm: paperMm, imgMm: job.imgMm, images: imgs }, sale_number: 'LABEL' };
     };
     return job;
   }
@@ -76,5 +71,5 @@ window.LabelPrint = (function () {
     return next();
   }
 
-  return { build: build, send: send, defaultOrientation: defaultOrientation, dots: dots, inApp: inApp, loadPrefs: loadPrefs, savePrefs: savePrefs, BATCH: BATCH };
+  return { build: build, send: send, dots: dots, inApp: inApp, loadPrefs: loadPrefs, savePrefs: savePrefs, BATCH: BATCH };
 })();

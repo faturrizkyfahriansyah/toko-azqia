@@ -1,5 +1,5 @@
 /**
- * internal/pricelabel.js - AZQIA PRICE LABEL: cetak label harga rak 60 x 42 mm dari data produk yang SUDAH ADA.
+ * internal/pricelabel.js - AZQIA PRICE LABEL: cetak label harga rak (selebar kertas struk) dari data produk yang SUDAH ADA.
  * Modul ini BACA-SAJA terhadap produk: tidak mengubah nama, harga, stok, atau barcode. Riwayat cetak disimpan di sheet PRICE_LABEL_JOBS (backend 75_PriceLabel.gs).
  * Alur cetak sengaja DUA LANGKAH: (1) "Siapkan" = hitung ulang harga di server + gambar label; (2) "Cetak sekarang" = langsung kirim ke printer dari klik itu
  * (supaya jendela cetak browser tidak diblokir). Status memakai kata jujur: dialog dibuka / terkirim ke printer / gagal; "tercetak" hanya atas konfirmasi pengguna.
@@ -18,7 +18,7 @@ Modules.pricelabel = (function () {
   function fresh() {
     var pr = LabelPrint.loadPrefs();
     return { tab: 'print', products: null, categories: [], byId: {}, sel: [], search: '', cat: '', activeOnly: true, shown: SHOW, previewId: '', promoCache: {},
-      opts: { template: pr.template || 'STANDARD', barcode: false, skuFallback: false, orientation: pr.orientation || LabelPrint.defaultOrientation(), rotateDir: pr.rotateDir || 'CW', cutLine: pr.cutLine !== false },
+      opts: { template: pr.template || 'STANDARD', barcode: false, skuFallback: false, brand: pr.brand !== false, cutLine: pr.cutLine !== false },
       priceMode: 'LATEST', fromJob: '', fromJobNote: '', ready: null, rid: '', busy: false };
   }
   function total() { return S.sel.reduce(function (a, x) { return a + (Number(x.qty) || 0); }, 0); }
@@ -69,7 +69,7 @@ Modules.pricelabel = (function () {
       Api.call('pricelabel.prepare', { items: [{ product_id: p.product_id, qty: 1 }], template: 'PROMO' }).then(function (d) { S.promoCache[p.product_id] = { promo: d.labels[0] && d.labels[0].promo || null }; paintPreview(); })
         .catch(function () { S.promoCache[p.product_id] = { promo: null }; paintPreview(); });
     }
-    var r = LabelRender.renderLabel(labelFor(p), { template: S.opts.template, barcode: S.opts.barcode, cutLine: S.opts.cutLine });
+    var r = LabelRender.renderLabel(labelFor(p), { template: S.opts.template, barcode: S.opts.barcode, cutLine: S.opts.cutLine, brand: S.opts.brand, dots: LabelPrint.dots() });
     r.canvas.className = 'pl-canvas'; r.canvas.setAttribute('aria-label', 'Pratinjau label ' + p.product_name);
     var notes = [];
     if (p.selling_price <= 0) notes.push('<div class="pl-warn">Harga jual belum diisi - label ini tidak bisa dicetak.</div>');
@@ -84,7 +84,7 @@ Modules.pricelabel = (function () {
     box.innerHTML = '';
     box.appendChild(r.canvas);
     var cap = document.createElement('div'); cap.className = 'muted pl-cap';
-    cap.textContent = 'Ukuran asli 60 × 42 mm.' + (S.opts.orientation === 'ROTATED' ? ' Di kertas 58 mm label dicetak diputar 90° (sisi 42 mm melintang kertas).' : '');
+    cap.textContent = 'Lebar mengikuti kertas struk (' + (LabelPrint.dots() / 8) + ' mm), tinggi menyesuaikan isi. Dicetak tegak, tidak diputar.';
     box.appendChild(cap); box.insertAdjacentHTML('beforeend', notes.join(''));
   }
 
@@ -139,7 +139,7 @@ Modules.pricelabel = (function () {
     return out;
   }
   function payloadBase() {
-    return { items: S.sel.map(function (x) { return { product_id: x.product_id, qty: Number(x.qty) }; }), template: S.opts.template, barcode_enabled: S.opts.barcode, sku_fallback: S.opts.skuFallback, orientation: S.opts.orientation, price_mode: S.priceMode, from_job_id: S.fromJob };
+    return { items: S.sel.map(function (x) { return { product_id: x.product_id, qty: Number(x.qty) }; }), template: S.opts.template, barcode_enabled: S.opts.barcode, sku_fallback: S.opts.skuFallback, orientation: 'CONTINUOUS', price_mode: S.priceMode, from_job_id: S.fromJob };
   }
   function prepare() {
     var pr = problems(), out = $('pl-ready');
@@ -157,9 +157,9 @@ Modules.pricelabel = (function () {
       var shown = {}; d.labels.forEach(function (l) { var p = S.byId[l.product_id]; if (p) shown[l.product_id] = p.selling_price; });
       var req = Object.assign({}, base, { request_id: S.rid, client_printed: shown });
       return Api.call('pricelabel.job.create', req, { timeoutMs: 45000 }).then(function (c) {
-        var job = LabelPrint.build(c.labels, { template: S.opts.template, barcode: S.opts.barcode, orientation: S.opts.orientation, rotateDir: S.opts.rotateDir, cutLine: S.opts.cutLine });
+        var job = LabelPrint.build(c.labels, { template: S.opts.template, barcode: S.opts.barcode, brand: S.opts.brand, cutLine: S.opts.cutLine });
         S.ready = { server: c, job: job, status: c.status };
-        LabelPrint.savePrefs({ template: S.opts.template, orientation: S.opts.orientation, rotateDir: S.opts.rotateDir, cutLine: S.opts.cutLine });
+        LabelPrint.savePrefs({ template: S.opts.template, brand: S.opts.brand, cutLine: S.opts.cutLine });
         showReady(d.warnings || []);
       });
     }).catch(function (e) { out.innerHTML = '<div class="pl-err">' + esc(e.message || 'Gagal menyiapkan label') + '</div>'; })
@@ -213,7 +213,7 @@ Modules.pricelabel = (function () {
   function printCalibration() {
     var out = $('pl-ready');
     try {
-      var job = LabelPrint.build([{ product_name: 'Label uji', qty: 1 }], { orientation: S.opts.orientation, rotateDir: S.opts.rotateDir, calibration: true });
+      var job = LabelPrint.build([{ product_name: 'Label uji', qty: 1 }], { calibration: true });
       out.innerHTML = '<div class="card"><div id="pl-status" class="pl-status"><span class="spinner-inline"></span> Mengirim label uji...</div></div>';
       LabelPrint.send(job).then(function (res) { setStatus('<div class="pl-ok">' + (res.adapter === 'browser' ? 'Dialog cetak label uji dibuka.' : 'Label uji terkirim ke printer.') + ' Ukur bingkai hasilnya: harus 60 × 42 mm.</div>'); })
         .catch(function (e) { setStatus('<div class="pl-err">Gagal mencetak label uji: ' + esc(e.message) + '</div>'); });
@@ -261,17 +261,15 @@ Modules.pricelabel = (function () {
       '<div class="field"><label for="pl-tpl">Template</label><select id="pl-tpl">' + TEMPLATES.map(function (t) { return '<option value="' + t[0] + '"' + (o.template === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></div>' +
       '<label class="pl-check"><input type="checkbox" id="pl-bc"' + (o.barcode ? ' checked' : '') + '> Cetak barcode (Code 128) <span class="muted">- bawaan mati</span></label>' +
       '<label class="pl-check" id="pl-skuw" style="' + (o.barcode ? '' : 'display:none;') + '"><input type="checkbox" id="pl-sku"' + (o.skuFallback ? ' checked' : '') + '> Pakai SKU bila produk belum punya barcode <span class="muted">(bukan barcode produk)</span></label>' +
-      '<div class="field"><label for="pl-ori">Arah cetak</label><select id="pl-ori"><option value="ROTATED"' + (o.orientation === 'ROTATED' ? ' selected' : '') + '>Diputar 90° (kertas 58 mm)</option><option value="LANDSCAPE"' + (o.orientation === 'LANDSCAPE' ? ' selected' : '') + '>Mendatar (kertas 80 mm)</option></select></div>' +
-      '<div class="field" id="pl-dirw" style="' + (o.orientation === 'ROTATED' ? '' : 'display:none;') + '"><label for="pl-dir">Putaran</label><select id="pl-dir"><option value="CW"' + (o.rotateDir === 'CW' ? ' selected' : '') + '>Searah jarum jam</option><option value="CCW"' + (o.rotateDir === 'CCW' ? ' selected' : '') + '>Berlawanan jarum jam</option></select></div>' +
-      '<label class="pl-check"><input type="checkbox" id="pl-cut"' + (o.cutLine ? ' checked' : '') + '> Garis potong di tepi label <span class="muted">(kertas gulungan tanpa celah)</span></label></div>';
+      '<label class="pl-check"><input type="checkbox" id="pl-brand"' + (o.brand ? ' checked' : '') + '> Logo + tulisan TOKO AZQIA di kepala label</label>' +
+      '<label class="pl-check"><input type="checkbox" id="pl-cut"' + (o.cutLine ? ' checked' : '') + '> Garis potong putus-putus di bawah label <span class="muted">(kertas gulungan tanpa celah)</span></label></div>';
   }
   function wireOpts() {
     function chg() { invalidateReady(); paintPreview(); }
     $('pl-tpl').addEventListener('change', function () { S.opts.template = this.value; chg(); });
     $('pl-bc').addEventListener('change', function () { S.opts.barcode = this.checked; $('pl-skuw').style.display = this.checked ? '' : 'none'; if (!this.checked) { S.opts.skuFallback = false; $('pl-sku').checked = false; } chg(); });
     $('pl-sku').addEventListener('change', function () { S.opts.skuFallback = this.checked; chg(); });
-    $('pl-ori').addEventListener('change', function () { S.opts.orientation = this.value; $('pl-dirw').style.display = this.value === 'ROTATED' ? '' : 'none'; chg(); });
-    $('pl-dir').addEventListener('change', function () { S.opts.rotateDir = this.value; chg(); });
+    $('pl-brand').addEventListener('change', function () { S.opts.brand = this.checked; chg(); });
     $('pl-cut').addEventListener('change', function () { S.opts.cutLine = this.checked; chg(); });
   }
   function printTabHtml() {
@@ -308,10 +306,11 @@ Modules.pricelabel = (function () {
   }
   function render(container) {
     S = fresh();
-    container.innerHTML = '<h1 class="page-title">Label Harga</h1><p class="muted" style="margin-top:-6px;">Label rak 60 × 42 mm. Hanya membaca data produk; tidak mengubah harga atau stok.</p>' +
+    container.innerHTML = '<h1 class="page-title">Label Harga</h1><p class="muted" style="margin-top:-6px;">Label harga selebar kertas struk. Hanya membaca data produk; tidak mengubah harga atau stok.</p>' +
       '<div class="tabs"><button type="button" data-t="print" class="active">Cetak</button><button type="button" data-t="hist">Riwayat</button></div><div id="pl-body"></div>';
     Utils.qsa('.tabs button', container).forEach(function (b) { b.addEventListener('click', function () { S.tab = b.getAttribute('data-t'); draw(); }); });
     var host = $('pl-body'); Utils.showLoading(host);
+    LabelRender.preload().then(paintPreview);
     return loadProducts(false).then(draw).catch(function (e) {
       host.innerHTML = '<div class="empty-state"><h2>Tidak dapat memuat produk</h2><p>' + esc(e.message) + '</p><button class="btn btn-primary" id="pl-retry-load">Coba lagi</button></div>';
       $('pl-retry-load').addEventListener('click', function () { render(container); });
