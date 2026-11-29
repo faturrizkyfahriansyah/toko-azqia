@@ -79,7 +79,25 @@ window.PrinterBrowserAdapter = (function () {
     });
   }
 
+  /** AZQIA Price Label: satu halaman = satu label (gambar yang sama dengan pratinjau), ukuran halaman = ukuran label. Hanya membuka dialog cetak; hasil fisik tidak bisa diketahui. */
+  function printLabelDoc(doc, preOpenedWin) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var win = preOpenedWin || openBlankWindow();
+        if (!win) { reject(new Error('Popup diblokir browser. Izinkan popup untuk mencetak label.')); return; }
+        var w = doc.pageMm[0], h = doc.pageMm[1];
+        var css = '@page{size:' + w + 'mm ' + h + 'mm;margin:0}html,body{margin:0;padding:0;background:#fff}.pg{width:' + w + 'mm;height:' + h + 'mm;overflow:hidden;page-break-after:always;break-after:page}' +
+          '.pg:last-child{page-break-after:auto;break-after:auto}.pg img{display:block;width:' + w + 'mm;height:' + h + 'mm;image-rendering:pixelated}';
+        win.document.write('<html><head><title>Label Harga</title><style>' + css + '</style></head><body>' +
+          doc.images.map(function (u) { return '<div class="pg"><img src="' + u + '" alt=""></div>'; }).join('') + '</body></html>');
+        win.document.close(); win.focus();
+        setTimeout(function () { win.print(); resolve(true); }, 450);
+      } catch (e) { reject(e); }
+    });
+  }
+
   function print(receiptData, preOpenedWin) {
+    if (receiptData && receiptData.__labelDoc) return printLabelDoc(receiptData.__labelDoc, preOpenedWin);
     return openPrintWindow('Struk ' + receiptData.sale_number, window.ReceiptBuilder.buildHtml(receiptData), preOpenedWin);
   }
 

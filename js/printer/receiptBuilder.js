@@ -277,6 +277,7 @@ window.ReceiptBuilder = (function () {
    * includeLogo: default true - set false jika ingin lebih cepat/tanpa logo.
    */
   function buildEscPosBytes(data, includeLogo) {
+    if (data && data.__raw) return Promise.resolve(data.__raw);   // AZQIA Price Label: byte ESC/POS sudah jadi (gambar label), tidak dibangun sebagai struk
     var settings = getReceiptSettings();
     WIDTH = settings.charWidth || 32;
     var condensedW = settings.condensedWidth || 42;

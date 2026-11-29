@@ -1,7 +1,8 @@
 {
-  "version": "2026.11.23",
+  "version": "2026.11.29",
   "notes": {
     "internal": [
+      "Baru: Label Harga - cetak label rak 60 x 42 mm dari data produk (pilih produk, jumlah, template, barcode opsional, riwayat cetak). Tidak mengubah harga/stok.",
       "Struk di layar kini berbentuk kertas putih dan langsung tampil setelah bayar, dengan tombol Bagikan (gambar) selain Cetak.",
       "QRIS tampil lagi di Pengaturan dan di layar bayar kasir.",
       "Pembayaran kasir tanpa ketik: uang terisi, tombol Uang Pas + pecahan, lalu konfirmasi Batal/OK.",

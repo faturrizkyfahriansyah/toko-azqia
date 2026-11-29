@@ -48,6 +48,9 @@ if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.is
 <script defer src="js/printer/localBridgeAdapter.js"></script>
 <script defer src="js/printer/printerInterface.js"></script>
 <script defer src="js/barcode.js"></script>
+<script defer src="js/code128.js"></script>
+<script defer src="js/label-render.js"></script>
+<script defer src="js/label-print.js"></script>
 
 <script defer src="internal/login.js"></script>
 <script defer src="internal/dashboard.js"></script>
@@ -72,6 +75,7 @@ if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.is
 <script defer src="internal/wa.js"></script>
 <script defer src="internal/reconcile.js"></script>
 <script defer src="internal/prices.js"></script>
+<script defer src="internal/pricelabel.js"></script>
 <script defer src="internal/notifications.js"></script>
 <script defer src="internal/menu.js"></script>
 <script defer src="internal/profile.js"></script>
@@ -121,6 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
   Router.register('/internal/whatsapp', 'internal', Modules.wa.render, false);
   Router.register('/internal/reconcile', 'internal', Modules.reconcile.render, false);
   Router.register('/internal/prices', 'internal', Modules.prices.render, false);
+  Router.register('/internal/pricelabel', 'internal', Modules.pricelabel.render, false);
   Router.register('/internal/notifications', 'internal', Modules.notifications.render, false);
   Router.register('/internal/menu', 'internal', Modules.menu.render, false);
   Router.register('/internal/users', 'internal', Modules.users.render, false);

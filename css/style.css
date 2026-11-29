@@ -907,3 +907,28 @@ html.in-app #btn-install, html.in-app #install-hint { display: none !important; 
 .app-credit strong { color: var(--ink); font-size: 0.8rem; letter-spacing: 0.02em; margin-bottom: 3px; }
 .app-credit .dev { margin-top: 8px; font-size: 0.7rem; opacity: 0.85; }
 .shop-foot-links { margin-top: 10px; font-size: 0.7rem; }
+
+/* ---- AZQIA Price Label (label harga rak 60x42) ---- */
+.pl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+.pl-row:first-child { border-top: none; }
+.pl-row.pl-cur { background: var(--surface-muted); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+.pl-info { flex: 1; min-width: 0; } .pl-pick { cursor: pointer; }
+.pl-name { font-weight: 700; overflow-wrap: anywhere; } .pl-sub { font-size: 0.78rem; overflow-wrap: anywhere; }
+.pl-bad { color: var(--danger); font-weight: 600; }
+.pl-qty { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.pl-q { width: 54px; text-align: center; padding: 7px 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.pl-q.pl-invalid { border-color: var(--danger); background: var(--danger-bg); }
+.pl-selhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.pl-check { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; font-size: 0.92rem; }
+.pl-check input { margin-top: 3px; }
+.pl-canvas { display: block; width: 100%; max-width: 480px; height: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; image-rendering: pixelated; margin: 0 auto; }
+.pl-cap { text-align: center; font-size: 0.78rem; margin-top: 6px; }
+.pl-warn, .pl-warnbox { background: var(--warning-bg); color: var(--warning); border-radius: 8px; padding: 7px 10px; margin-top: 8px; font-size: 0.85rem; }
+.pl-err { background: var(--danger-bg); color: var(--danger); border-radius: 8px; padding: 9px 12px; font-size: 0.9rem; }
+.pl-ok { background: var(--success-bg); color: var(--success); border-radius: 8px; padding: 9px 12px; font-size: 0.9rem; margin-bottom: 8px; }
+.pl-status { margin-top: 10px; }
+.pl-sumrow { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 0.9rem; border-top: 1px dashed var(--border); } .pl-sumrow span:first-child { overflow-wrap: anywhere; }
+.pl-hrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--border); cursor: pointer; }
+.pl-det { background: var(--surface-muted); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+@media (max-width: 420px) { .pl-row { flex-wrap: wrap; } .pl-qty { width: 100%; justify-content: flex-end; } }
+#pl-cat { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }

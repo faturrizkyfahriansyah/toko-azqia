@@ -94,6 +94,7 @@ window.Layout = (function () {
       { label: 'STOK', items: [
         { path: '#/internal/inventory', label: 'Stok', ic: ICONS.clipboard },
         { path: '#/internal/opname', label: 'Stok Opname', ic: ICONS.search },
+        { path: '#/internal/pricelabel', label: 'Label Harga', ic: ICONS.tag },
         { path: '#/internal/purchases', label: 'Barang Masuk', ic: ICONS.inbox },
         { path: '#/internal/returns', label: 'Retur', ic: ICONS.undo }
       ] },
