@@ -932,3 +932,38 @@ html.in-app #btn-install, html.in-app #install-hint { display: none !important; 
 .pl-det { background: var(--surface-muted); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
 @media (max-width: 420px) { .pl-row { flex-wrap: wrap; } .pl-qty { width: 100%; justify-content: flex-end; } }
 #pl-cat { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+
+/* ===== GERAKAN HALUS (hanya opacity/transform, <= 0,22 dtk, tidak menahan klik) =====
+   Dimatikan otomatis bila HP diatur "kurangi gerakan". Tanpa animasi yang berjalan terus-menerus. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes azq-in   { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes azq-fade { from { opacity: 0; } }
+  @keyframes azq-up   { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes azq-pop  { from { opacity: 0; transform: scale(0.95); } }
+  @keyframes azq-drop { from { opacity: 0; transform: translateY(-10px); } }
+
+  /* Halaman baru masuk lembut (hanya saat pindah menu, bukan saat data diperbarui di belakang) */
+  .route-enter { animation: azq-in 0.2s ease-out backwards; }
+  .route-enter .kpi-grid > *, .route-enter .status-grid > * { animation: azq-in 0.22s ease-out backwards; }
+  .route-enter .kpi-grid > *:nth-child(2), .route-enter .status-grid > *:nth-child(2) { animation-delay: 0.03s; }
+  .route-enter .kpi-grid > *:nth-child(3), .route-enter .status-grid > *:nth-child(3) { animation-delay: 0.06s; }
+  .route-enter .kpi-grid > *:nth-child(4), .route-enter .status-grid > *:nth-child(4) { animation-delay: 0.09s; }
+  .route-enter .kpi-grid > *:nth-child(n+5), .route-enter .status-grid > *:nth-child(n+5) { animation-delay: 0.12s; }
+
+  /* Sentuhan: tombol & kartu terasa "menekan" */
+  .btn, .pcard, .kpi, .status-cell, .sidebar-link, .drawer-link, .bottom-nav a, .rcv-row {
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:active:not([disabled]), .pcard:active, .status-cell:active { transform: scale(0.97); }
+  .bottom-nav a:active, .drawer-link:active, .sidebar-link:active { transform: scale(0.96); }
+  .pcard.in-cart { transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease; }
+  input, select, textarea { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+  .table tbody tr, table tbody tr { transition: background-color 0.12s ease; }
+
+  /* Jendela, lembar bawah, notifikasi, struk */
+  .modal-backdrop { animation: azq-fade 0.16s ease-out; }
+  .modal { animation: azq-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @media (min-width: 640px) { .modal { animation: azq-pop 0.18s ease-out; } }
+  .toast { animation: azq-drop 0.2s ease-out; }
+  .rcpt-paper { animation: azq-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}

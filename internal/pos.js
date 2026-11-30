@@ -12,7 +12,7 @@ Modules.pos = (function () {
   var allProducts = [], categories = [], activeCat = '', searchQ = '', snapshot = null;
   var orderDiscount = 0;
   var unitsByProduct = {}; // product_id -> satuan (dari snapshot: tanpa panggilan server)
-  var refreshTimer = null;
+  var refreshTimer = null, curContainer = null, byCode = {}, scanBound = false;
 
   // Ikon kategori (SVG garis) - dipilih lewat kata kunci pada nama kategori.
   var G = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
@@ -61,7 +61,10 @@ Modules.pos = (function () {
   function applySnapshot(sn) {
     snapshot = sn; allProducts = sn.products || []; categories = sn.categories || []; customers = sn.customers || []; rule = (sn.pricing && sn.pricing.wholesale_rule) || 'OFF';
     unitsByProduct = {}; (sn.product_units || []).forEach(function (u) { (unitsByProduct[u.product_id] = unitsByProduct[u.product_id] || []).push(u); });
+    byCode = {};   // indeks barcode/SKU -> produk (pencarian scan O(1), tanpa menyaring seluruh katalog tiap scan)
+    allProducts.forEach(function (p) { if (p.barcode) byCode[String(p.barcode)] = p; if (p.sku) byCode['s:' + String(p.sku).toLowerCase()] = p; });
   }
+  function exactMatch(q) { return byCode[q] || byCode['s:' + String(q).toLowerCase()] || null; }
   function baseUnit(units) { return units.filter(function (u) { return u.is_base === true || String(u.is_base) === 'true'; })[0] || units[0]; }
   function priceLine(l) {
     var r = window.Pricing.unitPrice(l.product, l.unit, l.qty, custType(), rule);
@@ -157,14 +160,19 @@ Modules.pos = (function () {
     document.getElementById('pos-scan').addEventListener('click', openCameraScan);
     document.getElementById('pos-cartbar').addEventListener('click', openCartModal);
     document.getElementById('pos-status').addEventListener('click', openQueue);
-    Offline.on(function () { if (container.isConnected) updateStatus(); });
+    curContainer = container;
+    if (!scanBound) {
+      scanBound = true;
+      Offline.on(function () { if (curContainer && curContainer.isConnected) updateStatus(); });   // didaftarkan SEKALI (bukan tiap membuka Kasir)
+      bindScanner();
+    }
     var searchInput = document.getElementById('pos-search');
     searchInput.addEventListener('input', Utils.debounce(function () { searchQ = searchInput.value.trim(); renderGrid(); }, 160));
     searchInput.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       var q = searchInput.value.trim(); if (!q) return;
-      var exact = allProducts.filter(function (p) { return String(p.barcode) === q || String(p.sku).toLowerCase() === q.toLowerCase(); })[0];
-      if (exact) { e.preventDefault(); addToCart(exact); searchInput.value = ''; searchQ = ''; renderGrid(); }
+      var exact = exactMatch(q);
+      if (exact) { e.preventDefault(); scanAdd(exact); searchInput.value = ''; searchQ = ''; renderGrid(); searchInput.focus(); }
     });
     updateCartBar(); updateStatus();
     function show(sn) { applySnapshot(sn); repriceCart(); if (activeCat && !categories.some(function (c) { return c.category_id === activeCat; })) activeCat = ''; renderCats(); renderGrid(); updateCartBar(); }
@@ -172,7 +180,7 @@ Modules.pos = (function () {
     return Offline.loadSnapshot().then(function (cached) {
       if (cached) show(cached);
       if (!Offline.isOnline()) { if (!cached) document.getElementById('pos-grid').innerHTML = '<div class="empty-state"><div class="empty-title">Belum ada data tersimpan</div><div class="empty-sub">Buka Kasir sekali saat online agar produk tersimpan untuk dipakai offline.</div></div>'; return; }
-      return Offline.refreshSnapshot().then(function (fresh) { if (container.isConnected) show(fresh); }).catch(function (err) {
+      return Offline.refreshSnapshot({ minAgeMs: 60000 }).then(function (fresh) { if (container.isConnected) show(fresh); }).catch(function (err) {
         if (!cached && container.isConnected) document.getElementById('pos-grid').innerHTML = '<div class="empty-state"><div class="empty-title">Tidak dapat memuat produk</div><div class="empty-sub">' + Utils.escapeHtml(err.message) + '</div><button class="btn btn-primary" id="pos-retry">Coba lagi</button></div>';
         var rb = document.getElementById('pos-retry'); if (rb) rb.addEventListener('click', function () { Router.render(); });
       });
@@ -180,6 +188,34 @@ Modules.pos = (function () {
       if (refreshTimer) clearInterval(refreshTimer);
       refreshTimer = setInterval(function () { if (!container.isConnected) { clearInterval(refreshTimer); return; } if (Offline.isOnline() && !Offline.counts().syncing) Offline.refreshSnapshot().then(function (fresh) { if (container.isConnected) show(fresh); }).catch(function () {}); }, 600000);
     });
+  }
+
+  /** Tambah hasil scan: produk habis diberi tahu, bukan diam-diam diabaikan. Barang yang sama discan lagi -> jumlah bertambah. */
+  function scanAdd(p) {
+    if (isManaged(p) && availableOf(p) <= 0 && Offline.isOnline()) { Utils.toast(p.product_name + ' stok habis.', 'error'); return; }
+    addToCart(p); refreshCtrls(); updateCartBar();
+    var l = cardLine(p.product_id);
+    Utils.toast(p.product_name + (l ? ' \u00D7' + l.qty : ''), 'success');
+  }
+  /** Scanner USB/Bluetooth = keyboard: deretan karakter sangat cepat + Enter. Berfungsi walau kolom cari tidak sedang difokus (mis. habis menyentuh kartu produk). */
+  function bindScanner() {
+    var buf = '', last = 0, fast = 0;
+    document.addEventListener('keydown', function (e) {
+      if (!curContainer || !curContainer.isConnected) { buf = ''; return; }
+      if (document.querySelector('.modal-backdrop')) { buf = ''; return; }
+      var t = e.target, tag = t && t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) { buf = ''; return; }   // kolom cari punya penanganan sendiri
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var now = Date.now();
+      if (e.key === 'Enter') {
+        var code = buf; buf = '';
+        if (code.length >= 4 && fast >= code.length - 1) { var p = exactMatch(code); if (p) { e.preventDefault(); scanAdd(p); } else Utils.toast('Barcode ' + code + ' tidak ditemukan.', 'error'); }
+        fast = 0; return;
+      }
+      if (e.key.length !== 1) return;
+      if (now - last > 80) { buf = ''; fast = 0; } else fast++;
+      buf += e.key; last = now;
+    }, true);
   }
 
   function renderCats() {
@@ -390,7 +426,12 @@ Modules.pos = (function () {
         Utils.closeModal(); cart = []; orderDiscount = 0; customerId = ''; updateCartBar(); refreshCtrls();
         if (window.Notify) { Notify.playEvent('SALE_DONE'); if (result && result.sale_number) Notify.rememberSale(result.sale_number); }
         if (isQueued) { Offline.decrementLocal(snapCart); showLocalReceipt(item); renderGrid(); }
-        else { if (window.Offline) Api.call('notify.flush', {}).catch(function () {}); showSaleReceipt(result, snapCart, base, cname); }
+        else {
+          Offline.decrementLocal(snapCart);                  // stok di layar langsung benar tanpa mengunduh ulang katalog
+          // Struk LENGKAP sudah ada di respons transaksi: tampil langsung, tanpa membaca ulang Sheets. (Server lama tanpa 'receipt' -> cara lama.)
+          if (result && result.receipt) receiptModal(result.receipt, 'Transaksi Berhasil'); else showSaleReceipt(result, snapCart, base, cname);
+          setTimeout(function () { Api.call('notify.flush', {}).catch(function () {}); }, 800);   // kirim notifikasi di belakang, tidak menahan struk
+        }
       }
       function queue() { return Offline.enqueue(base, snapCart, cname).then(function (item) { finished(true, null, item); }); }
       if (!Offline.isOnline()) { queue(); return; }

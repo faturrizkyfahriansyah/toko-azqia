@@ -1,14 +1,13 @@
 {
-  "version": "2026.11.29",
+  "version": "2026.11.30",
   "notes": {
     "internal": [
-      "Baru: Label Harga - cetak label rak 60 x 42 mm dari data produk (pilih produk, jumlah, template, barcode opsional, riwayat cetak). Tidak mengubah harga/stok.",
-      "Struk di layar kini berbentuk kertas putih dan langsung tampil setelah bayar, dengan tombol Bagikan (gambar) selain Cetak.",
-      "QRIS tampil lagi di Pengaturan dan di layar bayar kasir.",
-      "Pembayaran kasir tanpa ketik: uang terisi, tombol Uang Pas + pecahan, lalu konfirmasi Batal/OK.",
-      "Tambah Produk: scan barcode dengan kamera, saran nama + kategori dari foto, foto dirapikan jadi kotak putih.",
-      "Halaman masuk dirapikan: logo, nama toko, dan slogan.",
-      "Penutup halaman: TOKO AZQIA \u2022 TOKOQIA KASIR, alamat 2 baris, Developer by Fatur Rizky Fahriansyah."
+      "Lebih ringan: pindah menu tidak lagi menggambar ulang seluruh aplikasi, dan data yang baru saja dibuka tampil langsung lalu diperbarui di belakang.",
+      "Kasir: struk langsung tampil dari hasil transaksi (tanpa menunggu server lagi), scanner barcode USB bekerja tanpa harus mengetuk kolom cari, barang yang sama discan lagi = jumlah bertambah.",
+      "Piutang kini PER PELANGGAN: satu pelanggan satu baris; buka untuk melihat semua transaksi & riwayat pembayaran, bayar dibagi otomatis ke transaksi terlama. Nilai penjualan asli tidak berubah.",
+      "Label Harga mengikuti lebar kertas struk (58/80 mm) dengan logo dan nama toko.",
+      "Struk di layar kini berbentuk kertas putih dengan tombol Bagikan (gambar) selain Cetak.",
+      "Gerakan halus: halaman masuk lembut, tombol terasa ditekan, jendela & struk muncul mulus (otomatis mati bila HP diatur kurangi gerakan)."
     ],
     "shop": [
       "Gambar produk berbentuk kotak dan bisa diklik untuk detail.",
@@ -16,7 +15,7 @@
       "Tab Pesanan langsung menampilkan semua pesanan Anda beserta statusnya.",
       "Buat akun dengan nomor WhatsApp untuk melihat riwayat pesanan di perangkat mana pun.",
       "QRIS pembayaran tampil jelas, dan huruf awal tidak lagi menempel di foto produk.",
-      "Penutup halaman: TOKO AZQIA \u2022 TOKOQIA SHOP, alamat 2 baris, Developer by Fatur Rizky Fahriansyah."
+      "Penutup halaman: TOKO AZQIA • TOKOQIA SHOP, alamat 2 baris, Developer by Fatur Rizky Fahriansyah."
     ]
   }
 }

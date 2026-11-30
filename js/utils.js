@@ -171,6 +171,7 @@ window.Utils = (function () {
           if (!window.matchMedia || !window.matchMedia('(max-width: 640px)').matches) return;
           var tr = e.target.closest('tbody tr.ct-row'); if (!tr || !t.contains(tr)) return;
           if (e.target.closest('button, a, input, select')) return;
+          if (tr.hasAttribute('data-nosheet')) return;   // baris yang sudah punya aksi ketuk sendiri (mis. buka detail pelanggan)
           ctOpenSheet(tr, qsa('thead th', t).map(function (h) { return h.textContent.trim(); }));
         });
       }

@@ -151,7 +151,31 @@ window.Layout = (function () {
       '<span class="brand-tagline">Melayani Kebutuhan, Membangun Kepercayaan.</span></span></a>';
   }
 
+  /** Kunci kerangka: selama area, peran, dan pengguna sama, kerangka (sidebar, header, menu bawah, laci) TIDAK digambar ulang saat pindah menu. */
+  function shellKeyFor(area, path) {
+    if (area === 'internal' && path === '/internal/login') return 'login';
+    if (area === 'shop') return 'shop';
+    var u = window.Auth && Auth.getUser ? Auth.getUser() : null;
+    return 'internal|' + (window.Auth && Auth.role ? Auth.role() : '') + '|' + (u ? (u.user_id || u.id || u.username || '') : '');
+  }
+  function closeDrawerNow() {
+    var o = document.getElementById('drawer-overlay'), p = document.getElementById('drawer-panel');
+    if (o) { o.classList.remove('open'); o.style.display = 'none'; }
+    if (p) p.classList.remove('open');
+  }
+  /** Mengembalikan true bila kerangka yang sudah ada dipakai ulang (tidak ada yang digambar ulang / diminta ke server). */
   function renderShell(appRoot, area, path) {
+    var key = shellKeyFor(area, path);
+    if (key !== 'login' && appRoot.__shellKey === key && document.getElementById('view-container') && appRoot.contains(document.getElementById('view-container'))) {
+      closeDrawerNow();
+      if (area === 'shop') updateCartBadge();
+      return true;
+    }
+    appRoot.__shellKey = key;
+    drawShell(appRoot, area, path);
+    return false;
+  }
+  function drawShell(appRoot, area, path) {
     if (area === 'internal' && path === '/internal/login') {
       appRoot.className = '';
       appRoot.innerHTML = '<div class="topbar on-brand"><div class="brand brand-internal" aria-label="TOKO AZQIA"><img class="brand-logo" src="' + LOGO_WHITE + '" alt="TOKOQIA" onerror="this.style.display=\'none\'"><span class="brand-text"><span class="brand-name">TOKO AZQIA</span><span class="brand-tagline">Melayani Kebutuhan, Membangun Kepercayaan.</span></span></div></div><div id="view-container" class="content" style="max-width:400px;"></div>';

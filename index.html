@@ -43,26 +43,6 @@ if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.is
 <script defer src="js/printer/printerInterface.js"></script>
 <script defer src="js/barcode.js"></script>
 
-<script defer src="internal/login.js"></script>
-<script defer src="internal/dashboard.js"></script>
-<script defer src="internal/pos.js"></script>
-<script defer src="internal/transactions.js"></script>
-<script defer src="internal/products.js"></script>
-<script defer src="internal/inventory.js"></script>
-<script defer src="internal/purchases.js"></script>
-<script defer src="internal/suppliers.js"></script>
-<script defer src="internal/payables.js"></script>
-<script defer src="internal/customers.js"></script>
-<script defer src="internal/receivables.js"></script>
-<script defer src="internal/orders.js"></script>
-<script defer src="internal/cash.js"></script>
-<script defer src="internal/expenses.js"></script>
-<script defer src="internal/reports.js"></script>
-<script defer src="internal/users.js"></script>
-<script defer src="internal/settings.js"></script>
-<script defer src="internal/promos.js"></script>
-<script defer src="internal/messages.js"></script>
-<script defer src="internal/profile.js"></script>
 
 <script defer src="shop/ui.js"></script>
 <script defer src="shop/home.js"></script>
@@ -92,30 +72,30 @@ document.addEventListener('DOMContentLoaded', function () {
   Router.register('/shop/categories', 'shop', Modules.shopcategories.render, true);
   Router.register('/shop/account', 'shop', Modules.shopaccount.render, true);
 
-  Router.register('/internal/login', 'internal', Modules.login.render, true);
-  Router.register('/internal/dashboard', 'internal', Modules.dashboard.render, false);
-  Router.register('/internal/pos', 'internal', Modules.pos.render, false);
-  Router.register('/internal/transactions', 'internal', Modules.transactions.render, false);
-  Router.register('/internal/orders', 'internal', Modules.orders.render, false);
-  Router.register('/internal/products', 'internal', Modules.products.render, false);
-  Router.register('/internal/purchases', 'internal', Modules.purchases.render, false);
-  Router.register('/internal/inventory', 'internal', function (c) { return Modules.inventory.render(c, 'ledger'); }, false);
-  Router.register('/internal/opname', 'internal', function (c) { return Modules.inventory.render(c, 'opname'); }, false);
-  Router.register('/internal/returns', 'internal', function (c) { return Modules.inventory.render(c, 'retur_customer'); }, false);
-  Router.register('/internal/customers', 'internal', Modules.customers.render, false);
-  Router.register('/internal/receivables', 'internal', Modules.receivables.render, false);
-  Router.register('/internal/suppliers', 'internal', Modules.suppliers.render, false);
-  Router.register('/internal/payables', 'internal', Modules.payables.render, false);
-  Router.register('/internal/cash', 'internal', Modules.cash.render, false);
-  Router.register('/internal/expenses', 'internal', Modules.expenses.render, false);
-  Router.register('/internal/reports', 'internal', Modules.reports.render, false);
-  Router.register('/internal/users', 'internal', Modules.users.render, false);
-  Router.register('/internal/settings', 'internal', function (c) { return Modules.settings.render(c, 'toko'); }, false);
-  Router.register('/internal/audit', 'internal', function (c) { return Modules.settings.render(c, 'audit'); }, false);
-  Router.register('/internal/backup', 'internal', function (c) { return Modules.settings.render(c, 'backup'); }, false);
-  Router.register('/internal/promos', 'internal', Modules.promos.render, false);
-  Router.register('/internal/messages', 'internal', Modules.messages.render, false);
-  Router.register('/internal/profile', 'internal', Modules.profile.render, false);
+  Router.register('/internal/login', 'internal', Router.lazy(['internal/login.js'], function (c, p) { return Modules.login.render(c, p); }), true);
+  Router.register('/internal/dashboard', 'internal', Router.lazy(['internal/dashcharts.js', 'internal/dashboard.js'], function (c, p) { return Modules.dashboard.render(c, p); }), false);
+  Router.register('/internal/pos', 'internal', Router.lazy(['internal/pos.js'], function (c, p) { return Modules.pos.render(c, p); }), false);
+  Router.register('/internal/transactions', 'internal', Router.lazy(['internal/transactions.js'], function (c, p) { return Modules.transactions.render(c, p); }), false);
+  Router.register('/internal/orders', 'internal', Router.lazy(['internal/orders.js'], function (c, p) { return Modules.orders.render(c, p); }), false);
+  Router.register('/internal/products', 'internal', Router.lazy(['internal/products.js'], function (c, p) { return Modules.products.render(c, p); }), false);
+  Router.register('/internal/purchases', 'internal', Router.lazy(['internal/purchases.js'], function (c, p) { return Modules.purchases.render(c, p); }), false);
+  Router.register('/internal/inventory', 'internal', Router.lazy(['internal/inventory.js'], function (c) { return Modules.inventory.render(c, 'ledger'); }), false);
+  Router.register('/internal/opname', 'internal', Router.lazy(['internal/inventory.js'], function (c) { return Modules.inventory.render(c, 'opname'); }), false);
+  Router.register('/internal/returns', 'internal', Router.lazy(['internal/inventory.js'], function (c) { return Modules.inventory.render(c, 'retur_customer'); }), false);
+  Router.register('/internal/customers', 'internal', Router.lazy(['internal/customers.js'], function (c, p) { return Modules.customers.render(c, p); }), false);
+  Router.register('/internal/receivables', 'internal', Router.lazy(['internal/receivables.js'], function (c, p) { return Modules.receivables.render(c, p); }), false);
+  Router.register('/internal/suppliers', 'internal', Router.lazy(['internal/suppliers.js'], function (c, p) { return Modules.suppliers.render(c, p); }), false);
+  Router.register('/internal/payables', 'internal', Router.lazy(['internal/payables.js'], function (c, p) { return Modules.payables.render(c, p); }), false);
+  Router.register('/internal/cash', 'internal', Router.lazy(['internal/cash.js'], function (c, p) { return Modules.cash.render(c, p); }), false);
+  Router.register('/internal/expenses', 'internal', Router.lazy(['internal/expenses.js'], function (c, p) { return Modules.expenses.render(c, p); }), false);
+  Router.register('/internal/reports', 'internal', Router.lazy(['internal/reports.js'], function (c, p) { return Modules.reports.render(c, p); }), false);
+  Router.register('/internal/users', 'internal', Router.lazy(['internal/users.js'], function (c, p) { return Modules.users.render(c, p); }), false);
+  Router.register('/internal/settings', 'internal', Router.lazy(['internal/settings.js'], function (c) { return Modules.settings.render(c, 'toko'); }), false);
+  Router.register('/internal/audit', 'internal', Router.lazy(['internal/settings.js'], function (c) { return Modules.settings.render(c, 'audit'); }), false);
+  Router.register('/internal/backup', 'internal', Router.lazy(['internal/settings.js'], function (c) { return Modules.settings.render(c, 'backup'); }), false);
+  Router.register('/internal/promos', 'internal', Router.lazy(['internal/promos.js'], function (c, p) { return Modules.promos.render(c, p); }), false);
+  Router.register('/internal/messages', 'internal', Router.lazy(['internal/messages.js'], function (c, p) { return Modules.messages.render(c, p); }), false);
+  Router.register('/internal/profile', 'internal', Router.lazy(['internal/profile.js'], function (c, p) { return Modules.profile.render(c, p); }), false);
 
   if (!window.TOKO_AZQIA_CONFIG || !window.TOKO_AZQIA_CONFIG.apiBaseUrl) {
     console.warn('TOKO AZQIA: apiBaseUrl belum diisi di js/config.js - lihat docs/DEPLOYMENT.md TAHAP 11.');

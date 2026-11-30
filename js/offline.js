@@ -31,7 +31,7 @@ window.Offline = (function () {
     }).catch(function () { try { localStorage.setItem('azqia_kv_' + k, JSON.stringify(v)); } catch (e) {} });
   }
   function emit() { listeners.slice().forEach(function (fn) { try { fn(counts()); } catch (e) {} }); }
-  function on(fn) { listeners.push(fn); }
+  function on(fn) { if (listeners.indexOf(fn) === -1) listeners.push(fn); }
   function counts() {
     var failed = outbox.filter(function (x) { return x.status === 'failed'; }).length;
     return { pending: outbox.length - failed, failed: failed, total: outbox.length, online: isOnline(), syncing: syncing };
@@ -64,11 +64,21 @@ window.Offline = (function () {
     return snap;
   }
   function loadSnapshot() { return load().then(function () { if (snapshotMem) return snapshotMem; return kvGet('snapshot').then(function (s) { snapshotMem = s ? adjustStock(s) : null; return snapshotMem; }); }); }
-  function refreshSnapshot() {
-    return load().then(function () { return Api.call('pos.snapshot', {}, { timeoutMs: 30000 }); }).then(function (sn) {
-      sn.saved_at = new Date().toISOString();
-      return kvSet('snapshot', JSON.parse(JSON.stringify(sn))).then(function () { snapshotMem = adjustStock(sn); return snapshotMem; });
+  var snapInflight = null;
+  /** opts.minAgeMs: bila salinan di perangkat lebih baru dari ini, tidak minta ke server (membuka Kasir berkali-kali tidak mengunduh ulang seluruh katalog). */
+  function refreshSnapshot(opts) {
+    var minAge = (opts && opts.minAgeMs) || 0;
+    if (snapInflight) return snapInflight;
+    snapInflight = load().then(function () {
+      if (minAge && snapshotMem && snapshotMem.saved_at && (Date.now() - Date.parse(snapshotMem.saved_at)) < minAge) return snapshotMem;
+      return Api.call('pos.snapshot', {}, { timeoutMs: 30000 }).then(function (sn) {
+        sn.saved_at = new Date().toISOString();
+        return kvSet('snapshot', JSON.parse(JSON.stringify(sn))).then(function () { snapshotMem = adjustStock(sn); return snapshotMem; });
+      });
     });
+    var clear = function () { snapInflight = null; };
+    snapInflight.then(clear, clear);
+    return snapInflight;
   }
 
   // ---------- antrean ----------
